@@ -1,0 +1,5 @@
+@EndUserText.label: 'Service Definition'
+define service ZRAP_SD_SALES_ORDER {
+  expose ZRAP_SALES_HEADER_PROJECTION as SalesHeader;
+  expose ZRAP_SALES_ITEM_PROJECTION   as SalesItem;
+}

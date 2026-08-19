@@ -1,0 +1,29 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {  
+    typeName: 'Sales Item',
+    typeNamePlural: 'Sales Item Data',
+    title: { value: 'OrderItemNo' },
+    description: { value: 'GrossAmount' }
+}
+annotate view ZRAP_SALES_ITEM_PROJECTION
+    with 
+{
+    @UI.lineItem: [{ position: 1 }]
+    OrderId;
+    @UI.lineItem: [{ position: 2 }]
+    OrderItemNo;
+    @UI.lineItem: [{ position: 3 }]
+    GrossAmount;
+    @UI.lineItem: [{ position: 4 }]
+    CurrencyCode;
+    @UI.lineItem: [{ position: 5 }]
+    OrderStatus;
+    @UI.lineItem: [{ position: 6 }]
+    LastchangedBy;
+    @UI.lineItem: [{ position: 7 }]
+    LastchangedAt;
+    /* Associations */
+    @UI.lineItem: [{ position: 8 }]
+    _SalesHeader;
+    
+}

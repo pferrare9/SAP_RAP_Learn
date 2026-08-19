@@ -1,0 +1,208 @@
+CLASS zrap_data_generator_sales DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+
+    INTERFACES if_oo_adt_classrun .
+
+    TYPES : LT_TABL TYPE STANDARD TABLE OF zrap_sales_tab_i WITH EMPTY KEY.
+    CONSTANTS:
+        GC_NO_OF_HEADERS TYPE I VALUE 10,
+        GC_ITEMS_PER_HEADERS TYPE I VALUE 5.
+
+   METHODS:
+    GENERATE_DATA
+        IMPORTING
+            IV_DELETE_EXISTING TYPE ABAP_BOOL DEFAULT ABAP_TRUE
+        RAISING
+            CX_SY_OPEN_SQL_DB,
+
+    CONSTRUCTOR.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    DATA:
+        MV_CLIENT TYPE ZRAP_DE_CLIENT.
+    METHODS:
+        GET_RANDOM_STRING
+            IMPORTING
+                IV_LENGTH   TYPE I
+            RETURNING
+                VALUE(RV_STR) TYPE STRING,
+
+        GET_RANDOM_NUMBER
+            IMPORTING
+                IV_MIN  TYPE I
+                IV_MAX  TYPE I
+            RETURNING
+                VALUE(RV_NUM) TYPE I,
+
+        GENERATE_HEADER
+            IMPORTING
+                IV_INDEX    TYPE I
+            RETURNING
+                VALUE(RS_HEADER) TYPE ZRAP_SALES_TAB_H,
+
+        GENERATE_ITEMS
+            IMPORTING
+                IV_ORDER_ID TYPE ZRAP_DE_ORDER_ID
+            RETURNING
+                VALUE(RT_ITEMS) TYPE LT_TABL.
+
+ENDCLASS.
+
+
+
+CLASS zrap_data_generator_sales IMPLEMENTATION.
+
+
+  METHOD if_oo_adt_classrun~main.
+    DATA(LO_GEN) = NEW zrap_data_generator_sales(  ).
+
+
+    TRY.
+        LO_GEN->GENERATE_DATA( IV_DELETE_EXISTING = ABAP_TRUE ).
+        OUT->WRITE( 'Test data generated successfully.' ).
+
+        " Read back and display what was inserted, for a quickly sanity check"
+        SELECT * FROM ZRAP_SALES_TAB_H INTO TABLE @DATA(LT_CHECK_H).
+        SELECT * FROM ZRAP_SALES_TAB_I INTO TABLE @DATA(LT_CHECK_I).
+
+        OUT->WRITE( |Headers inserted: { LINES( LT_CHECK_H ) }| ).
+        OUT->WRITE( |Items inserted: { LINES( LT_CHECK_I ) }| ).
+
+        OUT->WRITE( '--- Header Records ---' ).
+        OUT->WRITE( LT_CHECK_H ).
+
+        OUT->WRITE( '--- Item Records ---' ).
+        OUT->WRITE( LT_CHECK_I ).
+     CATCH CX_SY_OPEN_SQL_DB INTO DATA(LX_ERROR).
+        OUT->WRITE( |Error generating test data: { LX_ERROR->GET_TEXT( ) }| ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD CONSTRUCTOR.
+    MV_CLIENT = SY-MANDT.
+  ENDMETHOD.
+
+  METHOD GET_RANDOM_STRING.
+    DATA(LV_CHARS) = `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghiklmnopqrestuvwxyz`.
+    DATA LV_POS TYPE I.
+
+    DO IV_LENGTH TIMES.
+        LV_POS = GET_RANDOM_NUMBER( IV_MIN = 1 IV_MAX = STRLEN( LV_CHARS ) ).
+        RV_STR = RV_STR && LV_CHARS+LV_POS(1).
+    ENDDO.
+  ENDMETHOD.
+
+  METHOD GET_RANDOM_NUMBER.
+    TRY.
+        DATA(LO_RAND) = CL_ABAP_RANDOM_INT=>CREATE(
+            SEED = CL_ABAP_RANDOM=>SEED( )
+            MIN = IV_MIN
+            MAX = IV_MAX ).
+        RV_NUM = LO_RAND->GET_NEXT( ).
+     CATCH CX_ABAP_RANDOM.
+        RV_NUM = IV_MIN.
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD GENERATE_HEADER.
+    DATA: LV_NAMES TYPE STANDARD TABLE OF STRING,
+          LV_COUNTRIES TYPE STANDARD TABLE OF zrap_de_country,
+          LV_TIMESTAMP TYPE TIMESTAMPL.
+
+   LV_NAMES = VALUE #(
+        ( `Amit Sharma` ) ( `Priya Verma` ) ( `Rahul Gupta` )
+        ( `Sneha Iyer` ) ( `Vikram Singh` ) ( `Anjali Rao` )
+        ( `Karan Mehta` ) ( `Neha Kapoor` ) ( `Arjun Nair` )
+        ( `Divya Reddy` )
+   ).
+
+   LV_COUNTRIES = VALUE #( ( 'IND' ) ( 'RUS' ) ( 'JAP' ) ( 'USA' ) ( 'UK' ) ).
+
+   RS_HEADER-CLIENT_NO = MV_CLIENT.
+
+   RS_HEADER-ORDER_ID = |{ IV_INDEX WIDTH = 6 PAD = '0' ALIGN = RIGHT }|.
+
+   RS_HEADER-ORDER_DATE = CL_ABAP_CONTEXT_INFO=>GET_SYSTEM_DATE( ) - GET_RANDOM_NUMBER( IV_MIN = 0 IV_MAX = 30 ).
+   RS_HEADER-BUYER_NAME = LV_NAMES[ IV_INDEX ].
+
+   RS_HEADER-MOBILE_NO = |9{ GET_RANDOM_NUMBER( IV_MIN = 100000000 IV_MAX = 999999999 ) }|.
+
+   RS_HEADER-ADDRESS = |{ GET_RANDOM_NUMBER( IV_MIN = 1 IV_MAX = 999 ) }|.
+   RS_HEADER-COUNTRY = LV_COUNTRIES[ GET_RANDOM_NUMBER( IV_MIN = 1 IV_MAX = LINES( LV_COUNTRIES ) ) ].
+
+   GET TIME STAMP FIELD LV_TIMESTAMP.
+
+   "Admin Fields from zrap_admin_structure"
+   RS_HEADER-CREATED_BY = SY-UNAME.
+   RS_HEADER-CREATED_AT = LV_TIMESTAMP.
+   RS_HEADER-LASTCHANGED_BY = SY-UNAME.
+   RS_HEADER-LASTCHANGED_AT = LV_TIMESTAMP.
+
+  ENDMETHOD.
+
+
+  METHOD GENERATE_ITEMS.
+    DATA: LV_CURRENCIES TYPE STANDARD TABLE OF zrap_de_currency,
+          LV_STATUSES TYPE STANDARD TABLE OF zrap_de_ord_status,
+          LV_TIMESTAMP TYPE TIMESTAMPL.
+
+   LV_CURRENCIES = VALUE #( ( 'INR' ) ( 'USD' ) ( 'EUR' ) ( 'GBP' ) ( 'JPY' ) ).
+
+   LV_STATUSES = VALUE #( ( 'Y' ) ( 'N' ) ( 'U' ) ).
+
+   GET TIME STAMP FIELD LV_TIMESTAMP.
+
+   DO GC_ITEMS_PER_HEADERS TIMES.
+    DATA(LS_ITEM) = VALUE zrap_sales_tab_i(
+        CLIENT_NO = MV_CLIENT
+        ORDER_ID = IV_ORDER_ID
+        ORDER_ITEM_NO = |{ SY-INDEX WIDTH = 3 PAD = '0' ALIGN = RIGHT }|
+        GROSS_AMOUNT = GET_RANDOM_NUMBER( IV_MIN = 100 IV_MAX = 50000 ) + GET_RANDOM_NUMBER( IV_MIN = 1 IV_MAX = 1000 )
+        CURRENCY_CODE = LV_CURRENCIES[ GET_RANDOM_NUMBER( IV_MIN = 1 IV_MAX = LINES( LV_CURRENCIES ) ) ]
+        ORDER_STATUS = LV_STATUSES[ GET_RANDOM_NUMBER( IV_MIN = 1 IV_MAX = LINES( LV_STATUSES ) ) ]
+        LASTCHANGED_BY = SY-UNAME
+        LASTCHANGED_AT = LV_TIMESTAMP
+    ).
+
+    APPEND LS_ITEM TO RT_ITEMS.
+   ENDDO.
+  ENDMETHOD.
+
+
+  METHOD GENERATE_DATA.
+    DATA: LT_HEADERS TYPE STANDARD TABLE OF zrap_sales_tab_h WITH EMPTY KEY,
+          LT_ITEMS TYPE STANDARD TABLE OF zrap_sales_tab_i WITH EMPTY KEY.
+
+    IF IV_DELETE_EXISTING = ABAP_TRUE.
+        DELETE FROM zrap_sales_tab_i.
+        DELETE FROM zrap_sales_tab_h.
+   ENDIF.
+
+   DO GC_NO_OF_HEADERS TIMES.
+    DATA(LS_HEADER) = GENERATE_HEADER( SY-INDEX ).
+    APPEND LS_HEADER TO LT_HEADERS.
+
+    DATA(LT_NEW_ITEMS) = GENERATE_ITEMS( LS_HEADER-ORDER_ID ).
+    APPEND LINES OF LT_NEW_ITEMS TO LT_ITEMS.
+   ENDDO.
+
+   INSERT zrap_sales_tab_h FROM TABLE @LT_HEADERS.
+   IF SY-SUBRC = 0.
+    INSERT zrap_sales_tab_i FROM TABLE @LT_ITEMS.
+   ENDIF.
+
+   IF SY-SUBRC = 0.
+    COMMIT WORK AND WAIT.
+   ELSE.
+    ROLLBACK WORK.
+    RAISE EXCEPTION TYPE CX_SY_OPEN_SQL_DB.
+   ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.

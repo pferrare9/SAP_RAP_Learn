@@ -1,0 +1,88 @@
+@Metadata.layer: #CUSTOMER
+@UI.headerInfo:{
+    typeNamePlural: 'Sales Header Data',
+    typeName: 'Sales Header',
+    title: { value: 'OrderId' },
+    description: { value: 'BuyerName' }
+}
+annotate view ZRAP_SALES_HEADER_PROJECTION
+    with 
+{
+
+    @UI.facet: [
+            {  
+                purpose: #HEADER,
+                type: #DATAPOINT_REFERENCE,
+                position: 1,
+                targetQualifier: 'address'
+            },
+            { 
+                purpose: #HEADER,
+                type: #DATAPOINT_REFERENCE,
+                position: 2,
+                targetQualifier: 'country'
+            },
+            { 
+                purpose: #STANDARD,
+                type: #COLLECTION,
+                position: 1,
+                id: 'super',
+                label: 'Sales Info'
+            },
+            { 
+                purpose: #STANDARD,
+                type: #IDENTIFICATION_REFERENCE,
+                position: 1,
+                parentId: 'super',
+                label: 'Sales Header Info'
+            },
+            { 
+                purpose: #STANDARD,
+                type: #LINEITEM_REFERENCE,
+                position: 2,
+                label: 'Sales Item',
+                targetElement: '_SalesItem'
+            }
+    ]
+
+
+    @UI.selectionField: [ { position: 1 } ]
+    @UI.lineItem: [{ position: 1 }]
+    @UI.identification: [{ position: 1 }]
+    OrderId;
+    @UI.selectionField: [ { position: 2 } ]
+    @UI.lineItem: [{ position: 2 }]
+    @UI.identification: [{ position: 2 }]
+    OrderDate;
+    @UI.selectionField: [ { position: 3 } ]
+    @UI.lineItem: [{ position: 3 }]
+    @UI.identification: [{ position: 3 }]
+    BuyerName;
+    @UI.selectionField: [ { position: 4 } ]
+    @UI.lineItem: [{ position: 4 }]
+    @UI.identification: [{ position: 4 }]
+    MobileNo; 
+    @UI.lineItem: [{ position: 5 }]
+    @UI.dataPoint: { title: 'Address', qualifier: 'address' }
+    @UI.identification: [{ position: 5 }]
+    Address;
+    @UI.selectionField: [ { position: 5 } ]
+    @UI.lineItem: [{ position: 6, criticality: 'Criticality', 
+                    importance: #HIGH }]
+    @UI.dataPoint: { title: 'Country', qualifier: 'country' , criticality: 'Criticality'}
+    @UI.identification: [{ position: 6 }]
+    Country;
+    @UI.lineItem: [{ position: 7 }]
+    @UI.identification: [{ position: 7 }]
+    CreatedBy;
+    @UI.identification: [{ position: 8 }]
+    CreatedAt;
+    @UI.identification: [{ position: 9 }]
+    LastchangedBy;
+    @UI.identification: [{ position: 10 }]
+    LastchangedAt;
+    /* Associations */
+    @UI.identification: [{ position: 11 }]
+    _SalesItem;
+    
+}
